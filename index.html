@@ -2,13 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="manifest" href="manifest.json">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Gym Coach">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#FF3B30">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gym Coach – Your Personal Trainer</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -168,8 +161,8 @@ select.form-input option{background:var(--card2);}
 .ex-progress-head{padding:16px 18px 12px;border-bottom:1px solid var(--border);}
 .ex-name{font-weight:700;font-size:17px;}
 .ex-meta{font-size:12px;color:var(--muted);margin-top:2px;}
-.set-row{display:grid;grid-template-columns:24px 1fr 1fr 24px;gap:6px;align-items:center;padding:8px 14px;}
-.set-status{font-size:14px;color:var(--teal);font-weight:700;text-align:center;}
+.set-row{display:flex;align-items:center;gap:8px;padding:7px 14px;}
+.set-status{font-size:14px;color:var(--teal);font-weight:700;width:20px;text-align:center;flex-shrink:0;}
 .rep-play-btn{background:var(--red);color:#fff;border:none;border-radius:10px;
   padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;white-space:nowrap;}
 .rep-play-btn:hover:not(:disabled){transform:scale(1.03);}
@@ -181,15 +174,16 @@ select.form-input option{background:var(--card2);}
 .rcp-target{font-size:13px;color:var(--muted);}
 .rcp-status{font-size:13px;color:var(--teal);font-weight:600;min-height:18px;}
 .set-row+.set-row{border-top:1px solid rgba(255,255,255,.04);}
-.set-num{font-size:13px;color:var(--muted);font-weight:700;text-align:center;}
-.set-input{background:var(--card2);border:1.5px solid var(--border);border-radius:8px;
-  color:var(--text);font-family:var(--font-body);font-size:14px;padding:8px 10px;text-align:center;}
-.set-input:focus{outline:none;border-color:var(--teal);}
-.set-done-btn{background:var(--card2);border:1.5px solid var(--border);border-radius:8px;
-  color:var(--text);font-size:13px;font-weight:700;padding:8px 0;cursor:pointer;transition:.2s;}
-.set-done-btn:hover:not(:disabled){border-color:var(--teal);color:var(--teal);}
-.set-row.done .set-done-btn{background:rgba(0,201,167,.2);border-color:var(--teal);color:var(--teal);}
-.set-row.done .set-input{opacity:.4;pointer-events:none;}
+.set-num{font-size:12px;color:var(--muted);font-weight:700;width:38px;flex-shrink:0;text-align:center;}
+.set-reps-lbl{font-size:11px;color:var(--muted);flex-shrink:0;}
+.set-wt-wrap{display:flex;align-items:center;background:var(--card2);border:1.5px solid var(--border);
+  border-radius:8px;overflow:hidden;flex:1;}
+.set-wt-prefix{padding:0 8px;font-size:12px;font-weight:700;color:var(--muted);
+  border-right:1px solid var(--border);background:var(--card2);white-space:nowrap;line-height:34px;height:34px;}
+.set-input{background:transparent;border:none;color:var(--text);font-family:var(--font-body);
+  font-size:14px;padding:0 8px;text-align:left;width:100%;height:34px;outline:none;}
+.set-wt-wrap:focus-within{border-color:var(--teal);}
+.set-row.done .set-wt-wrap{opacity:.4;pointer-events:none;}
 
 /* Rest overlay */
 .ex-one-row{display:flex;flex-direction:column;gap:8px;}
@@ -301,7 +295,7 @@ select.form-input option{background:var(--card2);}
     <div id="workoutFormSection" style="display:none;">
       <div class="form-mode-bar">
         <span id="formTitle" class="form-mode-title">CREATE NEW WORKOUT</span>
-        <button id="cancelEditBtn" class="cancel-edit-btn" style="display:none;" onclick="resetWorkoutForm()">✕ Cancel Edit</button>
+        <button id="cancelEditBtn" class="cancel-edit-btn" style="display:none;" onclick="resetWorkoutForm();document.getElementById('workoutFormSection').style.display='none';">✕ Cancel Edit</button>
       </div>
       <input type="text" id="workoutName" class="form-input" placeholder="Workout name (e.g. Push Day)">
       <div id="exerciseList"></div>
@@ -607,9 +601,9 @@ function startSelectedWorkout(){
 }
 
 function openCreateForm(){
+  resetWorkoutForm();  // clears fields
   const sec = document.getElementById('workoutFormSection');
-  sec.style.display = 'block';
-  resetWorkoutForm();
+  sec.style.display = 'block';  // show AFTER reset
   setTimeout(()=>sec.scrollIntoView({behavior:'smooth'}), 50);
 }
 
@@ -724,6 +718,7 @@ function saveWorkout(){
   }
   localStorage.setItem('gc_workouts',JSON.stringify(workouts));
   resetWorkoutForm();
+  document.getElementById('workoutFormSection').style.display='none';
   loadSavedWorkouts();
   selectedWorkoutIndex = -1;
   renderHomePicker();
@@ -737,7 +732,7 @@ function resetWorkoutForm(){
   document.getElementById('saveWorkoutBtn').textContent='SAVE WORKOUT';
   document.getElementById('cancelEditBtn').style.display='none';
   document.getElementById('formTitle').textContent='CREATE NEW WORKOUT';
-  document.getElementById('workoutFormSection').style.display='none';
+  // Note: caller controls visibility of workoutFormSection
 }
 
 function editWorkout(i){
@@ -850,9 +845,12 @@ function renderProgress(){
       const id=ei+'-'+si;
       const done=currentWorkout.completedSets.includes(id);
       rows+='<div class="set-row'+(done?' done':'')+'" id="row-'+id+'">'
-        +'<div class="set-num">'+(si+1)+'</div>'
-        +'<input class="set-input" type="number" placeholder="kg" id="wt-'+id+'"'+(done?' disabled':'')+'>'
-        +'<input class="set-input" type="number" placeholder="reps" value="'+ex.reps+'" id="rp-'+id+'"'+(done?' disabled':'')+'>'
+        +'<div class="set-num">SET '+(si+1)+'</div>'
+        +'<div class="set-wt-wrap">'
+        +'<span class="set-wt-prefix">KG</span>'
+        +'<input class="set-input" type="number" placeholder="0" id="wt-'+id+'"'+(done?' disabled':'')+'>'
+        +'</div>'
+        +'<span class="set-reps-lbl">&times; '+ex.reps+' reps</span>'
         +'<div class="set-status" id="sts-'+id+'">'+(done?'&#10003;':'')+'</div>'
         +'</div>';
     }
@@ -986,8 +984,8 @@ function doRest(tok, ei, nextSi, rem){
 function markSetDone(ei, si){
   const id=`${ei}-${si}`;
   if(currentWorkout.completedSets.includes(id)) return;
-  const wt=parseFloat(document.getElementById(`wt-${id}`).value)||0;
-  const rp=repState ? repState.target : (parseInt(document.getElementById(`rp-${id}`).value)||0);
+  const wt=parseFloat(document.getElementById('wt-'+id).value)||0;
+  const rp=repState ? repState.target : (currentWorkout.exercises[ei]?currentWorkout.exercises[ei].reps:0);
   currentWorkout.completedSets.push(id);
   currentWorkout.totalWeight += wt*rp;
   const row=document.getElementById(`row-${id}`);
@@ -1021,8 +1019,8 @@ function stopRepCounter(){
 function completeSet(id,ei,si){
   // Manual done (fallback)
   if(currentWorkout.completedSets.includes(id))return;
-  const wt=parseFloat(document.getElementById(`wt-${id}`).value)||0;
-  const rp=parseInt(document.getElementById(`rp-${id}`).value)||0;
+  const wt=parseFloat(document.getElementById('wt-'+id).value)||0;
+  const rp=currentWorkout.exercises[ei]?currentWorkout.exercises[ei].reps:0;
   currentWorkout.completedSets.push(id);
   currentWorkout.totalWeight+=wt*rp;
   const row=document.getElementById(`row-${id}`);
@@ -1165,15 +1163,6 @@ function speak(text){
 }
 function silenceVoice(){
   if('speechSynthesis' in window) speechSynthesis.cancel();
-}
-</script>
-<script>
-if('serviceWorker' in navigator){
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js')
-      .then(r => console.log('SW registered'))
-      .catch(e => console.log('SW failed', e));
-  });
 }
 </script>
 </body>
